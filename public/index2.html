@@ -38,7 +38,14 @@
     }
     input:focus, textarea:focus { outline: 2px solid #2f6b4f; outline-offset: 1px; border-color: transparent; }
     textarea { min-height: 120px; resize: vertical; }
-    .hp { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+    .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+    .row.between { justify-content: space-between; }
+    .whoami { color: #6b6a68; font-size: 0.9rem; }
+    button.link {
+      background: none; color: #2f6b4f; padding: 0; font-weight: 500;
+      text-decoration: underline; border-radius: 0; align-self: auto;
+    }
+    [hidden] { display: none !important; }
     button {
       align-self: flex-start; font: inherit; font-weight: 600; color: #fff; background: #2f6b4f;
       border: 0; border-radius: 8px; padding: 10px 20px; cursor: pointer;
@@ -59,17 +66,31 @@
         <li class="empty">Chargement des commentaires…</li>
       </ol>
 
-      <form id="comment-form" novalidate>
-        <h3>Laisser un commentaire</h3>
-        <label>Nom
-          <input name="name" autocomplete="name" maxlength="80" required>
+      <!-- Shown when logged out -->
+      <form id="auth-form" hidden novalidate>
+        <h3 id="auth-title">Connectez-vous pour commenter</h3>
+        <label>Nom d'utilisateur
+          <input name="username" autocomplete="username" minlength="3" maxlength="32" required>
         </label>
+        <label>Mot de passe
+          <input name="password" type="password" autocomplete="current-password" minlength="8" maxlength="200" required>
+        </label>
+        <div class="row">
+          <button type="submit" id="auth-submit">Se connecter</button>
+          <button type="button" class="link" id="auth-toggle">Créer un compte</button>
+        </div>
+        <p class="status" id="auth-status" role="status"></p>
+      </form>
+
+      <!-- Shown when logged in -->
+      <form id="comment-form" hidden novalidate>
+        <div class="row between">
+          <h3>Laisser un commentaire</h3>
+          <p class="whoami">Connecté en tant que <strong id="whoami"></strong> ·
+            <button type="button" class="link" id="logout">Se déconnecter</button></p>
+        </div>
         <label>Commentaire
           <textarea name="message" maxlength="2000" required></textarea>
-        </label>
-        <!-- Hidden from people; catches spam bots. -->
-        <label class="hp" aria-hidden="true">Site web
-          <input name="website" tabindex="-1" autocomplete="off">
         </label>
         <button type="submit">Publier</button>
         <p class="status" id="form-status" role="status"></p>
@@ -120,44 +141,100 @@
       }
     }
 
+    // ----- accounts -----
+    const authForm = document.getElementById("auth-form");
+    const authTitle = document.getElementById("auth-title");
+    const authSubmit = document.getElementById("auth-submit");
+    const authToggle = document.getElementById("auth-toggle");
+    const authStatus = document.getElementById("auth-status");
+    const whoami = document.getElementById("whoami");
+    let registering = false;
+
+    function setStatus(el, text, isError = false) {
+      el.textContent = text;
+      el.className = isError ? "status error" : "status";
+    }
+
+    async function api(path, body) {
+      const res = await fetch(path, {
+        method: body === undefined ? "GET" : "POST",
+        headers: body === undefined ? {} : { "content-type": "application/json" },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "Erreur du serveur.");
+      return data;
+    }
+
+    function showUser(user) {
+      authForm.hidden = !!user;
+      form.hidden = !user;
+      if (user) whoami.textContent = user.username;
+      setStatus(authStatus, "");
+      setStatus(status, "");
+    }
+
+    function setMode(isRegister) {
+      registering = isRegister;
+      authTitle.textContent = isRegister ? "Créer un compte" : "Connectez-vous pour commenter";
+      authSubmit.textContent = isRegister ? "Créer le compte" : "Se connecter";
+      authToggle.textContent = isRegister ? "J'ai déjà un compte" : "Créer un compte";
+      authForm.elements.password.autocomplete = isRegister ? "new-password" : "current-password";
+      setStatus(authStatus, isRegister ? "Mot de passe : au moins 8 caractères." : "");
+    }
+
+    authToggle.addEventListener("click", () => setMode(!registering));
+
+    authForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const username = authForm.elements.username.value.trim();
+      const password = authForm.elements.password.value;
+      if (!username || !password) return setStatus(authStatus, "Entrez votre nom d'utilisateur et votre mot de passe.", true);
+
+      authSubmit.disabled = true;
+      setStatus(authStatus, registering ? "Création du compte…" : "Connexion…");
+      try {
+        const { user } = await api(registering ? "/api/register" : "/api/login", { username, password });
+        authForm.reset();
+        setMode(false);
+        showUser(user);
+      } catch (err) {
+        setStatus(authStatus, err.message, true);
+      } finally {
+        authSubmit.disabled = false;
+      }
+    });
+
+    document.getElementById("logout").addEventListener("click", async () => {
+      await api("/api/logout", {}).catch(() => {});
+      showUser(null);
+    });
+
+    // ----- posting comments -----
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
-      const fd = new FormData(form);
-      const name = fd.get("name").trim();
-      const message = fd.get("message").trim();
-      status.className = "status";
-      if (!name || !message) {
-        status.textContent = "Veuillez entrer votre nom et un commentaire.";
-        status.classList.add("error");
-        return;
-      }
+      const message = form.elements.message.value.trim();
+      if (!message) return setStatus(status, "Écrivez un commentaire.", true);
 
-      const button = form.querySelector("button");
+      const button = form.querySelector("button[type=submit]");
       button.disabled = true;
-      status.textContent = "Publication…";
+      setStatus(status, "Publication…");
       try {
-        const res = await fetch("/api/comments", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ page: PAGE, name, message, website: fd.get("website") }),
-        });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || "Erreur.");
-        if (data.comment) {
-          list.querySelector(".empty")?.remove();
-          list.prepend(renderComment(data.comment));
-          updateCount();
-        }
+        const { comment } = await api("/api/comments", { page: PAGE, message });
+        list.querySelector(".empty")?.remove();
+        list.prepend(renderComment(comment));
+        updateCount();
         form.elements.message.value = "";
-        status.textContent = "Merci! Votre commentaire est publié.";
+        setStatus(status, "Merci! Votre commentaire est publié.");
       } catch (err) {
-        status.textContent = err.message || "Impossible de publier le commentaire.";
-        status.classList.add("error");
+        setStatus(status, err.message, true);
+        if (/connectez-vous/i.test(err.message)) showUser(null);
       } finally {
         button.disabled = false;
       }
     });
 
+    api("/api/me").then(({ user }) => showUser(user)).catch(() => showUser(null));
     loadComments();
   </script>
 </body>
