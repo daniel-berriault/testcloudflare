@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Page 2</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      min-height: 100vh;
+      background: #faf9f5;
+      color: #1f1e1d;
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      line-height: 1.5;
+    }
+    main { max-width: 720px; margin: 0 auto; padding: 64px 24px; }
+    h1 { font-size: 2rem; margin-bottom: 12px; }
+    a { color: #2f6b4f; }
+
+    .comments { margin-top: 64px; border-top: 1px solid #dcdad3; padding-top: 40px; }
+    .comments h2 { font-size: 1.35rem; margin-bottom: 24px; }
+    .count { color: #6b6a68; font-weight: 400; }
+
+    .comment-list { list-style: none; display: flex; flex-direction: column; gap: 16px; margin-bottom: 40px; }
+    .comment { background: #fff; border: 1px solid #e6e4dd; border-radius: 10px; padding: 16px 20px; }
+    .comment header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin-bottom: 6px; }
+    .comment .author { font-weight: 600; }
+    .comment time { color: #6b6a68; font-size: 0.85rem; }
+    .comment p { white-space: pre-wrap; overflow-wrap: anywhere; }
+    .empty, .status { color: #6b6a68; }
+
+    form { display: flex; flex-direction: column; gap: 14px; }
+    form h3 { font-size: 1.1rem; }
+    label { display: flex; flex-direction: column; gap: 6px; font-size: 0.9rem; font-weight: 500; }
+    input, textarea {
+      font: inherit; color: inherit; background: #fff;
+      border: 1px solid #cfccc3; border-radius: 8px; padding: 10px 12px;
+    }
+    input:focus, textarea:focus { outline: 2px solid #2f6b4f; outline-offset: 1px; border-color: transparent; }
+    textarea { min-height: 120px; resize: vertical; }
+    .hp { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+    button {
+      align-self: flex-start; font: inherit; font-weight: 600; color: #fff; background: #2f6b4f;
+      border: 0; border-radius: 8px; padding: 10px 20px; cursor: pointer;
+    }
+    button:disabled { opacity: 0.6; cursor: default; }
+    .status.error { color: #b3261e; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Page 2</h1>
+    <p><a href="/">Retour à l'accueil</a></p>
+
+    <section class="comments" aria-labelledby="comments-title">
+      <h2 id="comments-title">Commentaires <span class="count" id="comment-count"></span></h2>
+
+      <ol class="comment-list" id="comment-list">
+        <li class="empty">Chargement des commentaires…</li>
+      </ol>
+
+      <form id="comment-form" novalidate>
+        <h3>Laisser un commentaire</h3>
+        <label>Nom
+          <input name="name" autocomplete="name" maxlength="80" required>
+        </label>
+        <label>Commentaire
+          <textarea name="message" maxlength="2000" required></textarea>
+        </label>
+        <!-- Hidden from people; catches spam bots. -->
+        <label class="hp" aria-hidden="true">Site web
+          <input name="website" tabindex="-1" autocomplete="off">
+        </label>
+        <button type="submit">Publier</button>
+        <p class="status" id="form-status" role="status"></p>
+      </form>
+    </section>
+  </main>
+
+  <script>
+    const PAGE = "index2";
+    const list = document.getElementById("comment-list");
+    const count = document.getElementById("comment-count");
+    const form = document.getElementById("comment-form");
+    const status = document.getElementById("form-status");
+    const dateFormat = new Intl.DateTimeFormat("fr-CA", { dateStyle: "long", timeStyle: "short" });
+
+    function renderComment(c) {
+      const li = document.createElement("li");
+      li.className = "comment";
+      const header = document.createElement("header");
+      const author = document.createElement("span");
+      author.className = "author";
+      author.textContent = c.name;
+      const time = document.createElement("time");
+      time.dateTime = c.created_at;
+      time.textContent = dateFormat.format(new Date(c.created_at));
+      const body = document.createElement("p");
+      body.textContent = c.message;
+      header.append(author, time);
+      li.append(header, body);
+      return li;
+    }
+
+    function updateCount() {
+      const n = list.querySelectorAll(".comment").length;
+      count.textContent = n ? `(${n})` : "";
+      if (!n) list.innerHTML = '<li class="empty">Aucun commentaire pour l’instant. Soyez le premier!</li>';
+    }
+
+    async function loadComments() {
+      try {
+        const res = await fetch(`/api/comments?page=${PAGE}`);
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error);
+        list.replaceChildren(...data.comments.map(renderComment));
+        updateCount();
+      } catch {
+        list.innerHTML = '<li class="empty">Impossible de charger les commentaires.</li>';
+      }
+    }
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const fd = new FormData(form);
+      const name = fd.get("name").trim();
+      const message = fd.get("message").trim();
+      status.className = "status";
+      if (!name || !message) {
+        status.textContent = "Veuillez entrer votre nom et un commentaire.";
+        status.classList.add("error");
+        return;
+      }
+
+      const button = form.querySelector("button");
+      button.disabled = true;
+      status.textContent = "Publication…";
+      try {
+        const res = await fetch("/api/comments", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ page: PAGE, name, message, website: fd.get("website") }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Erreur.");
+        if (data.comment) {
+          list.querySelector(".empty")?.remove();
+          list.prepend(renderComment(data.comment));
+          updateCount();
+        }
+        form.elements.message.value = "";
+        status.textContent = "Merci! Votre commentaire est publié.";
+      } catch (err) {
+        status.textContent = err.message || "Impossible de publier le commentaire.";
+        status.classList.add("error");
+      } finally {
+        button.disabled = false;
+      }
+    });
+
+    loadComments();
+  </script>
+</body>
+</html>

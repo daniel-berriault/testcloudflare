@@ -1,0 +1,25 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Production Worker (built from the `main` branch).
+  "name": "testcloudflare",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS"
+  },
+  // Wrangler creates the database on first deploy if it does not exist yet.
+  "d1_databases": [
+    { "binding": "DB", "database_name": "testcloudflare-comments" }
+  ],
+  "env": {
+    // Preview Worker (built from the `preview` branch with `npx wrangler deploy --env preview`).
+    // Wrangler names this Worker "testcloudflare-preview". It gets its own database,
+    // so test comments never mix with the live ones.
+    "preview": {
+      "d1_databases": [
+        { "binding": "DB", "database_name": "testcloudflare-preview-comments" }
+      ]
+    }
+  }
+}
