@@ -4,62 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Page 2</title>
-  <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    body {
-      min-height: 100vh;
-      background: #faf9f5;
-      color: #1f1e1d;
-      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
-      line-height: 1.5;
-    }
-    main { max-width: 720px; margin: 0 auto; padding: 64px 24px; }
-    h1 { font-size: 2rem; margin-bottom: 12px; }
-    a { color: #2f6b4f; }
-
-    .comments { margin-top: 64px; border-top: 1px solid #dcdad3; padding-top: 40px; }
-    .comments h2 { font-size: 1.35rem; margin-bottom: 24px; }
-    .count { color: #6b6a68; font-weight: 400; }
-
-    .comment-list { list-style: none; display: flex; flex-direction: column; gap: 16px; margin-bottom: 40px; }
-    .comment { background: #fff; border: 1px solid #e6e4dd; border-radius: 10px; padding: 16px 20px; }
-    .comment header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin-bottom: 6px; }
-    .comment .author { font-weight: 600; }
-    .comment time { color: #6b6a68; font-size: 0.85rem; }
-    .comment p { white-space: pre-wrap; overflow-wrap: anywhere; }
-    .empty, .status { color: #6b6a68; }
-
-    form { display: flex; flex-direction: column; gap: 14px; }
-    form h3 { font-size: 1.1rem; }
-    label { display: flex; flex-direction: column; gap: 6px; font-size: 0.9rem; font-weight: 500; }
-    input, textarea {
-      font: inherit; color: inherit; background: #fff;
-      border: 1px solid #cfccc3; border-radius: 8px; padding: 10px 12px;
-    }
-    input:focus, textarea:focus { outline: 2px solid #2f6b4f; outline-offset: 1px; border-color: transparent; }
-    textarea { min-height: 120px; resize: vertical; }
-    .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
-    .row.between { justify-content: space-between; }
-    .whoami { color: #6b6a68; font-size: 0.9rem; }
-    button.link {
-      background: none; color: #2f6b4f; padding: 0; font-weight: 500;
-      text-decoration: underline; border-radius: 0; align-self: auto;
-    }
-    [hidden] { display: none !important; }
-    button {
-      align-self: flex-start; font: inherit; font-weight: 600; color: #fff; background: #2f6b4f;
-      border: 0; border-radius: 8px; padding: 10px 20px; cursor: pointer;
-    }
-    button:disabled { opacity: 0.6; cursor: default; }
-    .status.error { color: #b3261e; }
-  </style>
+  <link rel="stylesheet" href="/css/style.css">
+  <script src="/js/comments.js" defer></script>
 </head>
 <body>
   <main>
     <h1>Page 2</h1>
     <p><a href="/">Retour à l'accueil</a></p>
 
-    <section class="comments" aria-labelledby="comments-title">
+    <section class="comments" data-page="index2" aria-labelledby="comments-title">
       <h2 id="comments-title">Commentaires <span class="count" id="comment-count"></span></h2>
 
       <ol class="comment-list" id="comment-list">
@@ -84,11 +37,11 @@
 
       <!-- Shown when logged in -->
       <form id="comment-form" hidden novalidate>
-        <div class="row between">
+        <header class="comment-form-header">
           <h3>Laisser un commentaire</h3>
           <p class="whoami">Connecté en tant que <strong id="whoami"></strong> ·
             <button type="button" class="link" id="logout">Se déconnecter</button></p>
-        </div>
+        </header>
         <label>Commentaire
           <textarea name="message" maxlength="2000" required></textarea>
         </label>
@@ -97,145 +50,5 @@
       </form>
     </section>
   </main>
-
-  <script>
-    const PAGE = "index2";
-    const list = document.getElementById("comment-list");
-    const count = document.getElementById("comment-count");
-    const form = document.getElementById("comment-form");
-    const status = document.getElementById("form-status");
-    const dateFormat = new Intl.DateTimeFormat("fr-CA", { dateStyle: "long", timeStyle: "short" });
-
-    function renderComment(c) {
-      const li = document.createElement("li");
-      li.className = "comment";
-      const header = document.createElement("header");
-      const author = document.createElement("span");
-      author.className = "author";
-      author.textContent = c.name;
-      const time = document.createElement("time");
-      time.dateTime = c.created_at;
-      time.textContent = dateFormat.format(new Date(c.created_at));
-      const body = document.createElement("p");
-      body.textContent = c.message;
-      header.append(author, time);
-      li.append(header, body);
-      return li;
-    }
-
-    function updateCount() {
-      const n = list.querySelectorAll(".comment").length;
-      count.textContent = n ? `(${n})` : "";
-      if (!n) list.innerHTML = '<li class="empty">Aucun commentaire pour l’instant. Soyez le premier!</li>';
-    }
-
-    async function loadComments() {
-      try {
-        const res = await fetch(`/api/comments?page=${PAGE}`);
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error);
-        list.replaceChildren(...data.comments.map(renderComment));
-        updateCount();
-      } catch {
-        list.innerHTML = '<li class="empty">Impossible de charger les commentaires.</li>';
-      }
-    }
-
-    // ----- accounts -----
-    const authForm = document.getElementById("auth-form");
-    const authTitle = document.getElementById("auth-title");
-    const authSubmit = document.getElementById("auth-submit");
-    const authToggle = document.getElementById("auth-toggle");
-    const authStatus = document.getElementById("auth-status");
-    const whoami = document.getElementById("whoami");
-    let registering = false;
-
-    function setStatus(el, text, isError = false) {
-      el.textContent = text;
-      el.className = isError ? "status error" : "status";
-    }
-
-    async function api(path, body) {
-      const res = await fetch(path, {
-        method: body === undefined ? "GET" : "POST",
-        headers: body === undefined ? {} : { "content-type": "application/json" },
-        body: body === undefined ? undefined : JSON.stringify(body),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || "Erreur du serveur.");
-      return data;
-    }
-
-    function showUser(user) {
-      authForm.hidden = !!user;
-      form.hidden = !user;
-      if (user) whoami.textContent = user.username;
-      setStatus(authStatus, "");
-      setStatus(status, "");
-    }
-
-    function setMode(isRegister) {
-      registering = isRegister;
-      authTitle.textContent = isRegister ? "Créer un compte" : "Connectez-vous pour commenter";
-      authSubmit.textContent = isRegister ? "Créer le compte" : "Se connecter";
-      authToggle.textContent = isRegister ? "J'ai déjà un compte" : "Créer un compte";
-      authForm.elements.password.autocomplete = isRegister ? "new-password" : "current-password";
-      setStatus(authStatus, isRegister ? "Mot de passe : au moins 8 caractères." : "");
-    }
-
-    authToggle.addEventListener("click", () => setMode(!registering));
-
-    authForm.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const username = authForm.elements.username.value.trim();
-      const password = authForm.elements.password.value;
-      if (!username || !password) return setStatus(authStatus, "Entrez votre nom d'utilisateur et votre mot de passe.", true);
-
-      authSubmit.disabled = true;
-      setStatus(authStatus, registering ? "Création du compte…" : "Connexion…");
-      try {
-        const { user } = await api(registering ? "/api/register" : "/api/login", { username, password });
-        authForm.reset();
-        setMode(false);
-        showUser(user);
-      } catch (err) {
-        setStatus(authStatus, err.message, true);
-      } finally {
-        authSubmit.disabled = false;
-      }
-    });
-
-    document.getElementById("logout").addEventListener("click", async () => {
-      await api("/api/logout", {}).catch(() => {});
-      showUser(null);
-    });
-
-    // ----- posting comments -----
-    form.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const message = form.elements.message.value.trim();
-      if (!message) return setStatus(status, "Écrivez un commentaire.", true);
-
-      const button = form.querySelector("button[type=submit]");
-      button.disabled = true;
-      setStatus(status, "Publication…");
-      try {
-        const { comment } = await api("/api/comments", { page: PAGE, message });
-        list.querySelector(".empty")?.remove();
-        list.prepend(renderComment(comment));
-        updateCount();
-        form.elements.message.value = "";
-        setStatus(status, "Merci! Votre commentaire est publié.");
-      } catch (err) {
-        setStatus(status, err.message, true);
-        if (/connectez-vous/i.test(err.message)) showUser(null);
-      } finally {
-        button.disabled = false;
-      }
-    });
-
-    api("/api/me").then(({ user }) => showUser(user)).catch(() => showUser(null));
-    loadComments();
-  </script>
 </body>
 </html>

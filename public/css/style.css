@@ -1,0 +1,77 @@
+/* ---------- base ---------- */
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  min-height: 100vh;
+  background: #faf9f5;
+  color: #1f1e1d;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  line-height: 1.5;
+}
+
+main { max-width: 720px; margin: 0 auto; padding: 64px 24px; }
+h1 { font-size: 2rem; margin-bottom: 12px; }
+a { color: #2f6b4f; }
+[hidden] { display: none !important; }
+
+/* ---------- forms ---------- */
+form { display: flex; flex-direction: column; gap: 14px; }
+form h3 { font-size: 1.1rem; }
+
+label { display: flex; flex-direction: column; gap: 6px; font-size: 0.9rem; font-weight: 500; }
+
+input,
+textarea {
+  font: inherit;
+  color: inherit;
+  background: #fff;
+  border: 1px solid #cfccc3;
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+input:focus,
+textarea:focus { outline: 2px solid #2f6b4f; outline-offset: 1px; border-color: transparent; }
+textarea { min-height: 120px; resize: vertical; }
+
+button {
+  align-self: flex-start;
+  font: inherit;
+  font-weight: 600;
+  color: #fff;
+  background: #2f6b4f;
+  border: 0;
+  border-radius: 8px;
+  padding: 10px 20px;
+  cursor: pointer;
+}
+button:disabled { opacity: 0.6; cursor: default; }
+
+button.link {
+  background: none;
+  color: #2f6b4f;
+  padding: 0;
+  font-weight: 500;
+  text-decoration: underline;
+  border-radius: 0;
+  align-self: auto;
+}
+
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.comment-form-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+
+.status { color: #6b6a68; }
+.status.error { color: #b3261e; }
+
+/* ---------- comments ---------- */
+.comments { margin-top: 64px; border-top: 1px solid #dcdad3; padding-top: 40px; }
+.comments h2 { font-size: 1.35rem; margin-bottom: 24px; }
+.count { color: #6b6a68; font-weight: 400; }
+.whoami { color: #6b6a68; font-size: 0.9rem; }
+
+.comment-list { list-style: none; display: flex; flex-direction: column; gap: 16px; margin-bottom: 40px; }
+.comment { background: #fff; border: 1px solid #e6e4dd; border-radius: 10px; padding: 16px 20px; }
+.comment header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin-bottom: 6px; }
+.comment .author { font-weight: 600; }
+.comment time { color: #6b6a68; font-size: 0.85rem; }
+.comment p { white-space: pre-wrap; overflow-wrap: anywhere; }
+.empty { color: #6b6a68; }
