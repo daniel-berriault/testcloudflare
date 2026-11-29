@@ -1,0 +1,89 @@
+/* Couleurs et polices */
+:root {
+  --primary: #1F4D3F;
+  --primary-dark: #123328;
+  --text: #1C2420;
+  --muted: #4A5550;
+  --background: #FFFFFF;
+  --tint: #EEF3EE;
+  --font: system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  /* Marge latérale qui centre le contenu dans une colonne de 960px */
+  --gutter: max(24px, calc((100% - 960px) / 2));
+}
+
+/* ---------- Base ---------- */
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font: 18px/1.6 var(--font);
+  color: var(--text);
+  background: var(--background);
+}
+
+h1, h2 { margin: 0; line-height: 1.15; }
+p, ul, address { margin: 0; }
+ul { padding: 0; list-style: none; }
+address { font-style: normal; }
+
+a { color: var(--primary); }
+a:hover { color: var(--primary-dark); }
+:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+
+/* ---------- En-tête ---------- */
+.site-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  padding: 20px var(--gutter);
+  border-bottom: 1px solid #DCE4DE;
+}
+
+.site-name { font-size: 22px; font-weight: 700; color: var(--text); text-decoration: none; }
+
+.site-header ul { display: flex; flex-wrap: wrap; gap: 8px 24px; }
+.site-header nav a { font-weight: 600; color: var(--text); text-decoration: none; }
+.site-header nav a:hover,
+.site-header nav a[aria-current="page"] {
+  color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: 6px;
+  text-decoration-thickness: 2px;
+}
+
+/* ---------- Sections ---------- */
+main > section {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 64px var(--gutter);
+}
+
+.hero { padding-block: 96px; background: var(--tint); }
+.hero h1 { font-size: clamp(40px, 6vw, 64px); }
+.hero p { max-width: 600px; font-size: 21px; color: var(--muted); }
+
+h2 { font-size: clamp(28px, 4vw, 36px); }
+
+/* ---------- Bouton ---------- */
+.button {
+  align-self: flex-start;
+  padding: 14px 26px;
+  border-radius: 999px;
+  background: var(--primary);
+  color: #fff;
+  font-weight: 700;
+  text-decoration: none;
+}
+.button:hover { background: var(--primary-dark); color: #fff; }
+
+/* ---------- Pied de page ---------- */
+.site-footer {
+  padding: 32px var(--gutter);
+  background: var(--text);
+  color: #D3DED6;
+}
+.site-footer small { font-size: 15px; }
