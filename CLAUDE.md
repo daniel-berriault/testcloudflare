@@ -6,7 +6,13 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 A small site deployed as a **Cloudflare Worker with static assets**: HTML pages in `public/`, plus a Worker script (`src/worker.js`) that serves a JSON API for page comments and user accounts, stored in **Cloudflare D1** (SQLite). User-facing text is in French.
 
-There is no `package.json`, build step, linter or test suite. Node.js is not installed on the dev machine, so `wrangler dev` / local runs aren't available. Changes are verified by pushing and checking the deployed preview (e.g. with `curl`).
+There is no `package.json`, build step, linter or test suite. Wrangler runs through `npx` (Node.js is installed on the dev machine):
+
+- `npx wrangler deploy --env preview --dry-run`: checks the config, assets and Worker without deploying or signing in.
+- `npx wrangler dev`: serves the site and API locally at http://localhost:8787, with a local D1 database.
+- `npx wrangler deploy --env preview`, `npx wrangler tail --env preview`, `npx wrangler d1 execute …`: need `npx wrangler login` first.
+
+In Windows PowerShell, script execution may be blocked; call `npx.cmd` instead of `npx`. Before relying on a deploy, check it on the preview site (e.g. with `curl`).
 
 ## Rule: no AI attribution in the site
 
